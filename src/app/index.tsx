@@ -1,61 +1,85 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Button, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { websocketService } from '@/services/websocket/websocket';
+import { useState } from 'react';
 
 export default function HomeScreen() {
+
+  const [userId, setUserId] = useState<string>("")
+  const [defineVolumeTo, setDefineVolumeTo] = useState<string>("")
+
+  function wsReconnect() {
+    console.log(userId)
+    websocketService.connect(userId)
+  }
+
+  function wsPlayPause() {
+    websocketService.sendToApi({
+      messageType: 'mediaPlayPause',
+      payload: {
+        message: "",
+      }
+    })
+  }
+
+  function wsVolumeUp() {
+    websocketService.sendToApi({
+      messageType: 'volumeUp',
+      payload: {
+        message: "",
+      }
+    })
+  }
+
+  function wsVolumeDown() {
+    websocketService.sendToApi({
+      messageType: 'volumeDown',
+      payload: {
+        message: "",
+      }
+    })
+  }
+
+  function wsVolumeDefine() {
+    websocketService.sendToApi({
+      messageType: 'volumeDefine',
+      payload: {
+        message: defineVolumeTo,
+      }
+    })
+  }
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
+          <Button title='Pause / Play' onPress={() => wsPlayPause()}/>
+          <ThemedView style={{flexDirection: 'row', gap: "3"}}>
+            <Button title='Volume Up' onPress={() => wsVolumeUp()}/>
+            <Button title='Volume Down' onPress={() => wsVolumeDown()}/>
+          </ThemedView>
+          <ThemedView style={{flexDirection: 'row', gap: "3"}}>
+            <TextInput
+              style={{borderColor: "black", borderWidth: 0.5, width: 70}}
+              value={defineVolumeTo}
+              onChangeText={setDefineVolumeTo}
+              placeholder='00%'
+            />
+            <Button title='Volume Down' onPress={() => wsVolumeDefine()}/>
+          </ThemedView>
+          <ThemedView style={{flexDirection: "row", gap: 10}}>
+            <TextInput
+              style={{borderColor: "black", borderWidth: 0.5, width: 70}}
+              value={userId}
+              onChangeText={setUserId}
+              placeholder='00000'
+            />
+            <Button title='Connect' onPress={() => wsReconnect()}/>
+          </ThemedView>
         </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
       </SafeAreaView>
     </ThemedView>
   );
